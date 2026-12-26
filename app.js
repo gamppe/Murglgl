@@ -174,6 +174,9 @@
   });
   $('settings').addEventListener('submit', e => e.preventDefault());
   $('set-reset').addEventListener('click', () => { for (const i of inputs) if (i.id.startsWith('set-')) i.value = initial[i.id]; $('set-hp').dispatchEvent(new Event('input', { bubbles: true })); });
-  addEventListener('hashchange', () => { show(); scrollTo(0, 0); document.querySelector('.tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); });
-  show();
+  addEventListener('hashchange', () => { show(); top(); document.querySelector('.tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+  history.scrollRestoration = 'manual';
+  const top = () => { scrollTo(0, 0); requestAnimationFrame(() => scrollTo(0, 0)); };
+  show(); top();
+  addEventListener('load', top);
 }
