@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Murglgl 머키 복어 계산기</title>
+<meta name="description" content="히어로즈 오브 더 스톰 머키의 복어를 상대가 몇 타에 부수는지, 머키 조합이 상대 체력을 얼마나 깎는지 레벨별로 계산합니다.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="site-title">
+    <h1>머키 복어 계산기</h1>
+    <p>상대가 복어를 몇 타에 부수는지, 내 조합이 상대 체력을 얼마나 깎는지 레벨별로 봅니다.</p>
+  </div>
+  <form class="settings" id="settings" autocomplete="off">
+    <label class="field field-diff">레벨 차이 (상대 − 머키)
+      <select id="set-diff"><option>-3</option><option>-2</option><option>-1</option><option selected>0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option></select>
+    </label>
+    <details class="more-settings">
+      <summary>복어 설정</summary>
+      <div class="settings-grid">
+        <label class="field">1레벨 체력 <input id="set-hp" type="number" value="225" min="1" step="1"></label>
+        <label class="field">체력 성장률 (%) <input id="set-grow" type="number" value="5.5" min="0" step="0.1"></label>
+        <label class="field">폭발까지 (초) <input id="set-fuse" type="number" value="2.75" min="0.25" max="2.75" step="0.05"></label>
+        <label class="field">상대 반응 지연 (초) <input id="set-delay" type="number" value="0" min="0" max="2.75" step="0.05"></label>
+        <label class="field">질긴 복어 기술 방어력 <input id="set-armor" type="number" value="50" min="0" max="100" step="5"></label>
+        <button type="button" class="button" id="set-reset">처음 값으로</button>
+      </div>
+    </details>
+  </form>
+</header>
+<nav class="tabs" aria-label="표 선택">
+  <a href="#quick">빠른 조회</a><a href="#attack">평타</a><a href="#levels">레벨 차이</a><a href="#skills">기술 + 평타</a><a href="#burst">결정력</a><a href="#defense">방어 특성</a><a href="#summary">레벨별 요약</a><a href="#traits">공격 특성</a><a href="#notes">계산 기준</a>
+</nav>
+<main>
+  <section class="panel" id="quick">
+    <h2>빠른 조회</h2>
+    <div class="controls">
+      <label class="field field-wide">공격자 <input id="quick-who" type="search" list="who-list" value="레이너"></label><datalist id="who-list"></datalist>
+      <label class="field">머키 레벨 <input id="quick-level" type="number" min="1" max="20" value="20"></label>
+    </div>
+    <p class="status" id="quick-status" role="status"></p>
+    <div class="table-wrap" id="quick-table"></div>
+    <p class="hint">평타 수 0은 기술만으로 부순다는 뜻입니다.</p>
+  </section>
+  <section class="panel" id="attack">
+    <h2>평타로 복어 부수기</h2>
+    <div class="controls">
+      <label class="field">복어 <select id="attack-tough"><option value="0">일반 복어</option><option value="1">질긴 복어 (4레벨 특성)</option></select></label>
+      <label class="field">표시 <select id="attack-show"><option value="hits">필요한 평타 수</option><option value="left">부순 뒤 남은 시간 (초)</option></select></label>
+      <label class="field">조건 <select id="attack-cond"></select></label>
+      <label class="field">역할 <select id="attack-role"></select></label>
+      <label class="field">결과 <select id="attack-result"><option value="">전체</option><option value="always">항상 파괴 가능</option><option value="until">어느 레벨부터 불가</option><option value="never">파괴 불가</option></select></label>
+      <label class="field field-wide">찾기 <input id="attack-find" type="search" placeholder="영웅이나 특성 이름"></label>
+    </div>
+    <p class="status" id="attack-status" role="status"></p>
+    <div class="legend legend-attack"></div>
+    <div class="table-wrap" id="attack-table"></div>
+  </section>
+  <section class="panel" id="levels">
+    <h2>레벨 차이 비교</h2>
+    <p class="hint">+3은 상대가 머키보다 3레벨 높다는 뜻입니다. 위쪽의 레벨 차이 설정과 상관없이 −3부터 +3까지 모두 보여줍니다.</p>
+    <div class="controls">
+      <label class="field">머키 레벨 <input id="levels-level" type="number" min="1" max="20" value="10"></label>
+      <label class="field">복어 <select id="levels-tough"><option value="0">일반 복어</option><option value="1">질긴 복어 (4레벨 특성)</option></select></label>
+      <label class="field">표시 <select id="levels-show"><option value="hits">필요한 평타 수</option><option value="left">부순 뒤 남은 시간 (초)</option></select></label>
+      <label class="field">조건 <select id="levels-cond"></select></label>
+      <label class="field field-wide">찾기 <input id="levels-find" type="search" placeholder="영웅이나 특성 이름"></label>
+    </div>
+    <p class="status" id="levels-status" role="status"></p>
+    <div class="legend legend-levels"></div>
+    <div class="table-wrap" id="levels-table"></div>
+  </section>
+  <section class="panel" id="skills">
+    <h2>기술 + 평타로 복어 부수기</h2>
+    <p class="hint">궁극기를 뺀 QWE 조합을 먼저 쓰고 평타를 이어 칠 때입니다. 특성은 적용하지 않습니다.</p>
+    <div class="controls">
+      <label class="field">복어 <select id="skills-tough"><option value="0">일반 복어</option><option value="1">질긴 복어 (4레벨 특성)</option></select></label>
+      <label class="field">표시 <select id="skills-show"><option value="hits">필요한 평타 수</option><option value="left">부순 뒤 남은 시간 (초)</option></select></label>
+      <label class="field">기술 수 <select id="skills-count"><option value="">전체</option><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option></select></label>
+      <label class="field field-wide">찾기 <input id="skills-find" type="search" placeholder="영웅 이름"></label>
+    </div>
+    <p class="status" id="skills-status" role="status"></p>
+    <div class="legend legend-attack"></div>
+    <div class="table-wrap" id="skills-table"></div>
+    <details class="more"><summary>복어에 피해를 주지 못하거나 뺀 기술</summary><div class="table-wrap" id="skills-none"></div></details>
+  </section>
+  <section class="panel" id="burst">
+    <h2>머키 결정력</h2>
+    <p class="hint">상대는 체력이 가득하고 방어 특성이 없습니다. 점액, 복어, 문어발 조합이 체력의 몇 %를 깎는지 봅니다.</p>
+    <div class="controls" id="murky-controls">
+      <label class="field">머키 레벨 <input id="burst-level" type="number" min="1" max="30" value="20"></label>
+      <label class="field">4레벨 특성 <select id="m-t4"><option>없음</option><option>찐득한 점액</option><option>질긴 복어</option><option>꿈은 이루어진다</option></select></label>
+      <label class="field">찐득한 점액 10중첩 <select id="m-sticky"><option value="0">아니오</option><option value="1">예</option></select></label>
+      <label class="field">꿈은 이루어진다 (%) <input id="m-dream" type="number" min="0" max="25" value="25"></label>
+      <label class="field">16레벨 특성 <select id="m-t16"><option>없음</option><option>복어의 분노</option></select></label>
+      <label class="field">20레벨 특성 <select id="m-t20"><option>없음</option><option selected>문어 친구 상어</option></select></label>
+      <label class="field">추가 점액 <input id="m-slimes" type="number" min="0" max="50" value="0"></label>
+      <label class="field">추가 평타 <input id="m-attacks" type="number" min="0" max="50" value="0"></label>
+      <label class="field">빈사 기준 (%) <input id="m-low" type="number" min="0" max="100" value="20"></label>
+      <label class="field field-wide">찾기 <input id="burst-find" type="search" placeholder="영웅 이름"></label>
+    </div>
+    <p class="status" id="burst-status" role="status"></p>
+    <div class="legend legend-burst"></div>
+    <div class="table-wrap" id="burst-table"></div>
+  </section>
+  <section class="panel" id="defense">
+    <h2>상대 방어 특성을 적용한 결정력</h2>
+    <p class="hint">복어 + 점액 3번에 10레벨부터 문어발을 더한 조합입니다. 머키 특성은 결정력 화면의 선택을 따릅니다.</p>
+    <div class="controls">
+      <label class="field">특성 레벨 <select id="defense-tier"><option value="">전체</option><option>1</option><option>4</option><option>7</option><option>10</option><option>13</option><option>16</option><option>20</option></select></label>
+      <label class="field field-wide">찾기 <input id="defense-find" type="search" placeholder="영웅이나 특성 이름"></label>
+    </div>
+    <p class="status" id="defense-status" role="status"></p>
+    <div class="legend legend-burst"></div>
+    <div class="table-wrap" id="defense-table"></div>
+  </section>
+  <section class="panel" id="summary">
+    <h2>레벨별 결정력 요약</h2>
+    <p class="hint">각 레벨에서 방어 특성이 없을 때와, 가장 많이 막는 특성 하나를 골랐을 때를 비교합니다.</p>
+    <div class="controls">
+      <label class="field">피해를 완전히 피하는 특성 <select id="summary-immune"><option value="0">제외</option><option value="1">포함</option></select></label>
+      <label class="field field-wide">찾기 <input id="summary-find" type="search" placeholder="영웅 이름"></label>
+    </div>
+    <p class="status" id="summary-status" role="status"></p>
+    <div class="legend legend-burst"></div>
+    <div class="table-wrap" id="summary-table"></div>
+  </section>
+  <section class="panel" id="traits">
+    <h2>평타 표에 넣은 공격 특성</h2>
+    <p class="hint">퀘스트는 완료 시점, 조건부는 조건이 맞고 최대 중첩인 상태의 수치입니다.</p>
+    <div class="controls">
+      <label class="field">조건 <select id="traits-cond"></select></label>
+      <label class="field field-wide">찾기 <input id="traits-find" type="search" placeholder="영웅이나 특성 이름"></label>
+    </div>
+    <p class="status" id="traits-status" role="status"></p>
+    <div class="table-wrap" id="traits-table"></div>
+    <h3>보류한 무한 퀘스트</h3>
+    <div class="table-wrap" id="held-table"></div>
+    <h3>제외한 특성</h3>
+    <div class="table-wrap" id="excluded-table"></div>
+  </section>
+  <section class="panel" id="notes">
+    <h2>계산 기준</h2>
+    <ul class="notes">
+      <li>게임 버전 <span id="data-version"></span>, 데이터 추출일 <span id="data-date"></span>. 출처는 <a href="https://github.com/jamiephan/HeroesOfTheStorm_Gamedata">HeroesOfTheStorm_Gamedata</a>의 게임 원본 파일입니다.</li>
+      <li>레벨 성장은 1레벨 수치에서 복리로 계산합니다. 복어 체력은 레벨당 5.5%, 영웅 공격력은 대부분 4% 늘어납니다.</li>
+      <li>복어가 사거리 안에 있고, 땅에 닿는 순간 바로 공격을 시작한다고 봅니다. n타에 걸리는 시간은 선딜 + (n−1) × 공격 주기입니다.</li>
+      <li>필요한 평타 수는 게임에 표시되는 반올림값이 아니라 소수점까지 계산한 값입니다.</li>
+      <li>특성 행은 그 특성을 고를 수 있는 레벨부터, 조합은 가장 늦게 고르는 특성의 레벨부터 계산합니다. 레벨 차이가 있으면 상대 레벨로 판단합니다.</li>
+      <li>퀘스트 특성은 완료한 시점의 값입니다. 완료 뒤에도 계속 쌓이는 퀘스트는 마지막 보상을 받은 시점의 값을 씁니다.</li>
+      <li>조건부 특성은 조건이 맞고 중첩이 있으면 최대로 쌓은 상태입니다. 3타마다 발동하는 효과는 첫 평타부터 셉니다.</li>
+      <li>다음 네 가지는 가정입니다. 공격력 증가 %끼리 더함, 공격 속도 증가 %끼리 더함, 고정 공격력도 % 증가를 함께 받음, 공격 속도가 오르면 선딜도 같은 비율로 짧아짐.</li>
+      <li>질긴 복어는 기술 피해만 줄이고 평타 피해는 그대로입니다. 소환수 공격은 대부분 기술 피해라 절반만 들어갑니다.</li>
+      <li>포탑, 요새, 성채, 핵의 공격력은 레벨이나 시간에 따라 늘지 않습니다. 요새와 성채는 소환물인 복어에 50%, 핵은 200%의 피해를 줍니다.</li>
+      <li>투사체형 기술은 복어를 통과하므로 뺐습니다. 기술은 한 번씩만 쓰고, 시전 순서는 조합마다 가장 빠른 하나로 고정했습니다. △는 거리나 겹침 조건이 맞아야 하는 기술입니다.</li>
+      <li>기술 + 평타의 남은 시간은 0.0625초 단위이며, 일부 적중 시각은 가정값입니다.</li>
+      <li>소환수가 복어를 자동으로 공격하는지는 확인하지 못했습니다. 소환수 행은 공격했을 때의 계산값입니다.</li>
+      <li>방어 특성은 하나만 적용하고, 제때 사용했다고 봅니다. 데스윙은 결정력 표에서 뺐습니다.</li>
+    </ul>
+  </section>
+</main>
+<footer class="site-footer"><p>블리자드와 관련 없는 팬 제작 페이지입니다. 게임 이름과 데이터의 권리는 블리자드 엔터테인먼트에 있습니다.</p></footer>
+<script src="data.js"></script>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
